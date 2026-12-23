@@ -24,10 +24,10 @@ npm install
 
 2. Start the development server:
 ```bash
-npm start
+npm run dev
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+3. Open [http://localhost:5173](http://localhost:5173) to view it in the browser.
 
 ## Usage
 

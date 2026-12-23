@@ -9,6 +9,7 @@ const BLESS_TYPES = [
   { id: 'health', name: 'Health' },
   { id: 'shield', name: 'Shield' },
   { id: 'iceblade', name: 'Iceblade of Narin' },
+  { id: 'backup', name: 'Backup', squadOnly: true },
 ];
 
 function App() {
@@ -17,14 +18,7 @@ function App() {
     region: 'as',
     relay_name: 'larunda',
     relay_instance: '1',
-    affinity_bless: '',
-    credit_bless: '',
-    resource_bless: '',
-    damage_bless: '',
-    health_bless: '',
-    shield_bless: '',
-    iceblade_bless: '',
-    backup_bless: ''
+    ...Object.fromEntries(BLESS_TYPES.map((b) => [`${b.id}_bless`, ''])),
   });
   const [output, setOutput] = useState([]);
   const [copiedIndex, setCopiedIndex] = useState(null);
@@ -57,57 +51,36 @@ function App() {
     const wait_minutes = Math.floor((nextHour - now) / 60000);
 
     const outputLines = [];
-    // eslint-disable-next-line
-    const activeBlesses = [
-      formData.affinity_bless, formData.credit_bless, formData.resource_bless,
-      formData.damage_bless, formData.health_bless, formData.shield_bless, formData.iceblade_bless, formData.backup_bless
-    ].filter(Boolean);
+    const filledTypes = BLESS_TYPES.filter((b) => formData[`${b.id}_bless`]);
+    const standardTypes = filledTypes.filter((b) => !b.squadOnly);
 
     // Bot Command
     let blessCommand = `!bless ${formData.region} ${formData.relay_name} ${formData.relay_instance} ${wait_minutes} min `;
-    const activeBlessTypes = BLESS_TYPES.filter((_, i) => formData[`${BLESS_TYPES[i].id}_bless`]).map(b => b.id);
-    blessCommand += activeBlessTypes.join(' ');
+    blessCommand += standardTypes.map((b) => b.id).join(' ');
     outputLines.push({ label: 'Bot Command', content: blessCommand });
 
     // Squad Message
-    let rolesMessage = "BLESSING ROLES: ";
-    if (formData.affinity_bless) rolesMessage += `@${formData.affinity_bless} -> ${BLESS_TYPES[0].name} | `;
-    if (formData.credit_bless) rolesMessage += `@${formData.credit_bless} -> ${BLESS_TYPES[1].name} | `;
-    if (formData.resource_bless) rolesMessage += `@${formData.resource_bless} -> ${BLESS_TYPES[2].name} | `;
-    if (formData.damage_bless) rolesMessage += `@${formData.damage_bless} -> ${BLESS_TYPES[3].name} | `;
-    if (formData.health_bless) rolesMessage += `@${formData.health_bless} -> ${BLESS_TYPES[4].name} | `;
-    if (formData.shield_bless) rolesMessage += `@${formData.shield_bless} -> ${BLESS_TYPES[5].name} | `;
-    if (formData.iceblade_bless) rolesMessage += `@${formData.iceblade_bless} -> ${BLESS_TYPES[6].name} | `;
-    if (formData.backup_bless) rolesMessage += `@${formData.backup_bless} -> Backup | `;
+    let rolesMessage = 'BLESSING ROLES: ';
+    rolesMessage += filledTypes.map((b) => `@${formData[`${b.id}_bless`]} -> ${b.name} | `).join('');
     rolesMessage += `Blessing in ${wait_minutes} minutes`;
     outputLines.push({ label: 'Squad Message', content: rolesMessage });
 
     // Whispers
-    const regionMap = { "as": "Asia", "eu": "Europe", "na": "NorthAmerica" };
-    const regionFull = regionMap[formData.region] || "Unknown";
+    const regionMap = { as: 'Asia', eu: 'Europe', na: 'NorthAmerica' };
+    const regionFull = regionMap[formData.region] || 'Unknown';
     const nagMessage = `Reminder for bless at ${formData.relay_name.charAt(0).toUpperCase() + formData.relay_name.slice(1)} ${formData.relay_instance} in ${regionFull} region. You'll be on`;
 
-    const blesserData = [
-      formData.affinity_bless, formData.credit_bless, formData.resource_bless,
-      formData.damage_bless, formData.health_bless, formData.shield_bless, formData.iceblade_bless
-    ];
-
-    blesserData.forEach((blesser, i) => {
-      if (blesser) {
-        outputLines.push({
-          label: `Whisper ${blesser}`,
-          content: `/w ${blesser} ${nagMessage} ${BLESS_TYPES[i].name}`
-        });
-      }
+    standardTypes.forEach((b) => {
+      const blesser = formData[`${b.id}_bless`];
+      outputLines.push({
+        label: `Whisper ${blesser}`,
+        content: `/w ${blesser} ${nagMessage} ${b.name}`
+      });
     });
 
     // Roll call and thanks
-    const rollCall = [
-      formData.affinity_bless, formData.credit_bless, formData.resource_bless,
-      formData.damage_bless, formData.health_bless, formData.shield_bless, formData.iceblade_bless
-    ].filter(Boolean);
-
-    if (rollCall.length > 0) {
+    if (standardTypes.length > 0) {
+      const rollCall = standardTypes.map((b) => formData[`${b.id}_bless`]);
       outputLines.push({ label: 'Roll Call', content: 'Roll call. @' + rollCall.join(' @') + ' :clem:' });
       outputLines.push({ label: 'Thank You', content: 'Thanks to ' + rollCall.join(', ') + ' for blessing' });
     }
@@ -196,7 +169,7 @@ function App() {
             </div>
 
             <div className="row">
-              {BLESS_TYPES.map((bless, index) => (
+              {BLESS_TYPES.map((bless) => (
                 <div key={bless.id} className="col-md-6 mb-3">
                   <label htmlFor={`${bless.id}_bless`} className="form-label">{bless.name} Bless</label>
                   <input
@@ -210,18 +183,6 @@ function App() {
                   />
                 </div>
               ))}
-              <div className="col-md-6 mb-3">
-                <label htmlFor="backup_bless" className="form-label">Backup Bless</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  name="backup_bless"
-                  value={formData.backup_bless}
-                  onChange={handleInputChange}
-                  placeholder="Tenno"
-                  autoComplete="off"
-                />
-              </div>
             </div>
 
             <button type="submit" className="btn btn-primary">Generate Messages</button>
