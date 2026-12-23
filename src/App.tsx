@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import './App.css';
 
-const BLESS_TYPES = [
+interface BlessType {
+  id: string;
+  name: string;
+  squadOnly?: boolean;
+}
+
+const BLESS_TYPES: BlessType[] = [
   { id: 'affinity', name: 'Affinity' },
   { id: 'credit', name: 'Credit' },
   { id: 'resource', name: 'Resource' },
@@ -12,45 +19,50 @@ const BLESS_TYPES = [
   { id: 'backup', name: 'Backup', squadOnly: true },
 ];
 
+interface OutputLine {
+  label: string;
+  content: string;
+}
+
+type Theme = 'dark' | 'light';
+
 function App() {
-  const [theme, setTheme] = useState('dark');
-  const [formData, setFormData] = useState({
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem('theme') === 'light' ? 'light' : 'dark'
+  );
+  const [formData, setFormData] = useState<Record<string, string>>({
     region: 'as',
     relay_name: 'larunda',
     relay_instance: '1',
     ...Object.fromEntries(BLESS_TYPES.map((b) => [`${b.id}_bless`, ''])),
   });
-  const [output, setOutput] = useState([]);
-  const [copiedIndex, setCopiedIndex] = useState(null);
+  const [output, setOutput] = useState<OutputLine[]>([]);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    setTheme(savedTheme);
-    document.documentElement.className = savedTheme === 'dark' ? 'dark' : '';
-  }, []);
+    document.documentElement.className = theme === 'dark' ? 'dark' : '';
+    localStorage.setItem('theme', theme);
+  }, [theme]);
 
   const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    document.documentElement.className = newTheme === 'dark' ? 'dark' : '';
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
   };
 
-  const generateOutput = (e) => {
+  const generateOutput = (e: FormEvent) => {
     e.preventDefault();
 
     const now = new Date();
     const nextHour = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1, 0, 0, 0);
-    const wait_minutes = Math.floor((nextHour - now) / 60000);
+    const wait_minutes = Math.floor((nextHour.getTime() - now.getTime()) / 60000);
 
-    const outputLines = [];
+    const outputLines: OutputLine[] = [];
     const filledTypes = BLESS_TYPES.filter((b) => formData[`${b.id}_bless`]);
     const standardTypes = filledTypes.filter((b) => !b.squadOnly);
 
@@ -66,7 +78,7 @@ function App() {
     outputLines.push({ label: 'Squad Message', content: rolesMessage });
 
     // Whispers
-    const regionMap = { as: 'Asia', eu: 'Europe', na: 'NorthAmerica' };
+    const regionMap: Record<string, string> = { as: 'Asia', eu: 'Europe', na: 'NorthAmerica' };
     const regionFull = regionMap[formData.region] || 'Unknown';
     const nagMessage = `Reminder for bless at ${formData.relay_name.charAt(0).toUpperCase() + formData.relay_name.slice(1)} ${formData.relay_instance} in ${regionFull} region. You'll be on`;
 
@@ -88,7 +100,7 @@ function App() {
     setOutput(outputLines);
   };
 
-  const copyToClipboard = (text, index) => {
+  const copyToClipboard = (text: string, index: number) => {
     navigator.clipboard.writeText(text);
     setCopiedIndex(index);
     setTimeout(() => setCopiedIndex(null), 1000);
