@@ -10,13 +10,17 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.4",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "6.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "wrangler": "^4.176.1"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "typecheck": "tsc --noEmit",
     "preview": "npm run build && vite preview",
     "deploy": "npm run build && wrangler deploy"
   }
